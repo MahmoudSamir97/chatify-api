@@ -65,7 +65,7 @@ A REST API + WebSocket server for authentication, user profiles, private & group
 
 **Engineering highlights**
 
-- **Layered architecture**: routes → middlewares → controllers → services → models, with the Express `app` kept separate from the `server` so it can be tested
+- **Layered architecture**: routes → middlewares → controllers → models, with external integrations in services, and the Express `app` kept separate from the `server` so it can be tested
 - **Authorization on every resource**: members-only chat/message access, admin-only group management
 - **Centralized error handling**: one global handler, a consistent JSON error shape, no internal details leaked in production
 - **Security hardening**: helmet, CORS allow-list, rate limiting, NoSQL-injection sanitization, regex-safe search, upload limits

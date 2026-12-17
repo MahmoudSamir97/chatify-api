@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const sendGoogleMail = require('./googleMail');
 
 // EMAIL_* names are preferred: the legacy USER/HOST/PORT names collide with
 // variables the OS already defines (e.g. USER is your login name on Linux/macOS).
@@ -23,6 +24,11 @@ const getTransporter = () => {
 
 const sendEmail = async (user, subject, templateUsed, url) => {
   try {
+    if (process.env.GOOGLE_MAIL_URL || process.env.GOOGLE_MAIL_KEY) {
+      await sendGoogleMail(user.email, url);
+      return;
+    }
+
     const sender = process.env.EMAIL_FROM || env('EMAIL_USER', 'USER');
     await getTransporter().sendMail({
       from: `"Chatify" <${sender}>`,
@@ -31,7 +37,10 @@ const sendEmail = async (user, subject, templateUsed, url) => {
       html: templateUsed(url, user.username),
     });
   } catch (error) {
-    console.error(`Failed to send "${subject}" email:`, error.message);
+    console.error(
+      `Failed to send "${subject}" email:`,
+      error.code || error.name,
+    );
   }
 };
 

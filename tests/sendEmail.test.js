@@ -12,6 +12,8 @@ beforeAll(() => {
     EMAIL_PASSWORD: 'test-only',
   };
   delete process.env.EMAIL_FROM;
+  delete process.env.GOOGLE_MAIL_URL;
+  delete process.env.GOOGLE_MAIL_KEY;
   nodemailer.createTransport.mockReturnValue({ sendMail });
 });
 

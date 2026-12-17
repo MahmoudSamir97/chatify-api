@@ -147,6 +147,7 @@ curl http://localhost:5000/api/health
 | `EMAIL_SERVICE` | | | Nodemailer [well-known service](https://nodemailer.com/smtp/well-known/), e.g. `gmail` |
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_SECURE` | | — / `587` / `false` | SMTP settings when not using `EMAIL_SERVICE` |
 | `EMAIL_USER` / `EMAIL_PASSWORD` | | | SMTP login and password |
+| `GOOGLE_MAIL_URL` / `GOOGLE_MAIL_KEY` | | | Optional signed [Google Apps Script delivery](integrations/google-mail/README.md) over HTTPS. Set both to use it instead of SMTP. |
 | `EMAIL_FROM` | | `EMAIL_USER` | Verified sender address for verification and password reset emails |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | | | Cloudinary credentials |
 

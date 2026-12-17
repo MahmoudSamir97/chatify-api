@@ -1,5 +1,4 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/userModel.js');
+const sessionUser = require('../utils/session');
 const { catchAsync } = require('../utils/error-handlers/catchAsync.js');
 const AppError = require('../utils/error-handlers/AppError.js');
 
@@ -9,15 +8,10 @@ const protectRoute = catchAsync(async (req, res, next) => {
   if (!token)
     return next(new AppError(401, 'Unauthorized - No Token Provided'));
 
-  const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-  if (!decoded) return next(new AppError(401, 'Unauthorized - Invalid Token'));
-
-  const user = await User.findById(decoded.userId).select('-password');
-
+  const user = await sessionUser(token);
   if (!user)
     return next(
-      new AppError(401, 'The user belonging to this token no longer exists'),
+      new AppError(401, 'Your session has ended. Please sign in again.'),
     );
 
   req.user = user;

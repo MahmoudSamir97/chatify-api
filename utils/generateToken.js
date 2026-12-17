@@ -1,8 +1,8 @@
 const jwt = require('jsonwebtoken');
 const authCookieOptions = require('./cookieOptions');
 
-const generateTokenAndSetCookie = (userId, res) => {
-  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+const generateTokenAndSetCookie = (userId, sessionVersion, res) => {
+  const token = jwt.sign({ userId, sessionVersion }, process.env.JWT_SECRET, {
     expiresIn: process.env.COOKIE_EXPIRES || '15d',
   });
 

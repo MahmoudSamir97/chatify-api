@@ -1,5 +1,5 @@
 const { Server } = require('socket.io');
-const jwt = require('jsonwebtoken');
+const sessionUser = require('../utils/session');
 const { isValidObjectId } = require('mongoose');
 const Chat = require('../models/chatModel');
 const getClientOrigins = require('../config/clientOrigins');
@@ -25,12 +25,13 @@ const initSocket = (server) => {
   });
 
   // Authenticate every connection with the same httpOnly JWT cookie as the REST API
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token = readCookie(socket.handshake.headers.cookie, 'token');
-      const { userId } = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await sessionUser(token);
+      if (!user) return next(new Error('Unauthorized'));
 
-      socket.userId = String(userId);
+      socket.userId = String(user._id);
 
       next();
     } catch (error) {

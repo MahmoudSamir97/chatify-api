@@ -18,15 +18,6 @@ const tokenSchema = new Schema({
   },
 });
 
-tokenSchema.methods.hasExpired = function () {
-  const now = Date.now();
-
-  const isExpired =
-    now - this.createdAt.getTime() > 10 * 60 * 1000; /* 10 minutes */
-
-  return isExpired;
-};
-
 const Token = model('Token', tokenSchema);
 
 module.exports = Token;

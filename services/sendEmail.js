@@ -23,8 +23,9 @@ const getTransporter = () => {
 
 const sendEmail = async (user, subject, templateUsed, url) => {
   try {
+    const sender = process.env.EMAIL_FROM || env('EMAIL_USER', 'USER');
     await getTransporter().sendMail({
-      from: `"Chatify" <${env('EMAIL_USER', 'USER')}>`,
+      from: `"Chatify" <${sender}>`,
       to: user.email,
       subject,
       html: templateUsed(url, user.username),

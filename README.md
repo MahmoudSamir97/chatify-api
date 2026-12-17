@@ -79,6 +79,8 @@ Copy settings from [.env.example](.env.example). Keep all signing keys, database
 
 The demo sends verification and password reset links through a dedicated Google account. The [mail service](services/googleMail.js) signs each request with HMAC-SHA256. The [Apps Script handler](integrations/google-mail/README.md) verifies the signature and timestamp before sending. Follow the setup guide to configure your own sender. The Google handler requires an HTTPS frontend origin.
 
+Only the most recent password reset link works, for up to ten minutes. A successful reset ends existing sessions. Any reset link issued before this change needs to be requested again.
+
 Registration returns before the mail provider finishes. A successful signup confirms account creation. For delivery problems, check the sender's daily quota, the Apps Script execution history and the recipient's spam folder. Keep email links out of logs and support tickets.
 
 ## Tests
@@ -88,7 +90,7 @@ npm test
 npm run lint
 ```
 
-The five [Jest suites](tests) contain 42 tests. HTTP and Socket.IO tests use a disposable MongoDB instance. The first run may download the database binary. Leave `TEST_DATABASE_URL` unset for this setup. Provider tests replace external mail and image services.
+The five [Jest suites](tests) contain 47 tests. HTTP and Socket.IO tests use a disposable MongoDB instance. The first run may download the database binary. Leave `TEST_DATABASE_URL` unset for this setup. Provider tests replace external mail and image services.
 
 - [Accounts](tests/auth.test.js) cover validation, verification, cookie sessions, password recovery, search and profile updates.
 - [Chats](tests/chat.test.js) cover membership, admin permissions, group changes, message order and access denial.

@@ -1,4 +1,3 @@
-const resetMiddleware = require('../middlewares/resetMiddleware');
 const authRouter = require('express').Router();
 const resetSchema = require('../utils/validation-schema/resetPasswordSchema');
 const signupSchema = require('../utils/validation-schema/signupSchema');
@@ -27,7 +26,6 @@ authRouter.post('/logout', logout);
 authRouter.post(
   '/reset-password/:id/:token',
   authLimiter,
-  resetMiddleware,
   validation({ body: resetSchema }),
   resetPassword,
 );

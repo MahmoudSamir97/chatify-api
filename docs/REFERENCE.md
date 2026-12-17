@@ -320,7 +320,7 @@ Clears the `token` cookie.
 
 `POST /api/auth/forget-password` · 🔓 Public · ⏱ 20 req / 15 min
 
-If the email is registered, invalidates any previous token and emails a reset link to `BASE_URL/auth/reset-password/:id/:token`. The response is **identical whether or not the email exists**, which prevents account enumeration.
+For a registered address, the API sends a link to `BASE_URL/auth/reset-password/:id/:token`. This replaces the previous reset link and preserves pending email verification. The response has the same status and message for known and unknown addresses.
 
 | Field | Type | Required |
 | --- | --- | :-: |
@@ -347,7 +347,7 @@ If the email is registered, invalidates any previous token and emails a reset li
 
 `POST /api/auth/reset-password/:id/:token` · 🔓 Public · ⏱ 20 req / 15 min
 
-Sets a new password. The link works **once** and expires after **10 minutes**.
+Sets a new password. Only the latest link works. It expires after **10 minutes**. Changing the password consumes the link, revokes prior sessions and disconnects existing sockets. Sign in again with the new password.
 
 | Field | Type | Required | Rules |
 | --- | --- | :-: | --- |
@@ -364,8 +364,7 @@ Sets a new password. The link works **once** and expires after **10 minutes**.
 
 | Status | Message | When |
 | :-: | --- | --- |
-| `404` | `Invalid link - user not found!` | No user with this id |
-| `401` | `Invalid link` | Token wrong, already used or expired |
+| `401` | `Invalid or expired reset link` | Missing account, invalid, superseded, used or expired link |
 | `400` | `{ "status": "fail", "errors": [...] }` | Password rules not met / passwords don't match |
 
 ---
@@ -864,14 +863,17 @@ erDiagram
     USER ||--o{ CHAT : "admins (groups)"
     CHAT ||--o{ MESSAGE : contains
     CHAT |o--o| MESSAGE : "latestMessage"
-    USER ||--o{ TOKEN : "verification / reset"
+    USER ||--o{ TOKEN : "email verification"
 
     USER {
         ObjectId _id PK
         string fullname
         string username UK
         string email UK
-        string password "bcrypt hash, never selected"
+        string password "bcrypt hash"
+        string resetDigest "SHA-256"
+        date resetExpiresAt
+        number sessionVersion
         string phoneNumber
         string bio
         object profileImage "secure_url, public_id"
@@ -896,7 +898,7 @@ erDiagram
         ObjectId _id PK
         ObjectId userId FK
         string token "32 random bytes (hex)"
-        date createdAt "reset links expire after 10 min"
+        date createdAt
     }
 ```
 
@@ -905,7 +907,7 @@ erDiagram
 | `users` | `username` & `email` unique; `password` has `select: false`; timestamps |
 | `chats` | Private and group chats in one collection (`isGroupChat`); timestamps (`updatedAt` sorts the chat list) |
 | `messages` | Compound index `{ chat: 1, createdAt: 1 }` for ordered history; timestamps |
-| `tokens` | One-time verification / reset tokens; a new reset request invalidates older ones |
+| `tokens` | Email verification tokens. Password reset credentials are stored separately as a digest and expiry on the user. |
 
 ---
 

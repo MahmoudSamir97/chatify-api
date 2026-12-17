@@ -8,6 +8,7 @@ const {
   disconnectDB,
   createLoggedInUser,
 } = require('./helpers');
+const sendEmail = require('../services/sendEmail');
 const initSocket = require('../socket');
 
 let server;
@@ -109,4 +110,33 @@ it('relays typing only to members who joined the chat', async () => {
 
   expect(await typing).toBe(chatId);
   expect(eveSpy).not.toHaveBeenCalled();
+});
+
+it('ends active tabs after reset and rejects a reconnect with the previous cookie', async () => {
+  const { agent, user, cookie } = await createLoggedInUser();
+  const other = await createLoggedInUser();
+  const [a, b, c] = await Promise.all([
+    openSocket(cookie),
+    openSocket(cookie),
+    openSocket(other.cookie),
+  ]);
+  const closed = Promise.all([
+    nextEvent(a, 'disconnect'),
+    nextEvent(b, 'disconnect'),
+  ]);
+  await agent
+    .post('/api/auth/forget-password')
+    .send({ email: user.email })
+    .expect(200);
+  const link = new URL(sendEmail.mock.calls.at(-1)[3]).pathname;
+  await agent
+    .post('/api' + link)
+    .send({ newPassword: 'Changed2@', confirmNewPassword: 'Changed2@' })
+    .expect(200);
+  await expect(closed).resolves.toEqual([
+    'io server disconnect',
+    'io server disconnect',
+  ]);
+  await expect(openSocket(cookie)).rejects.toThrow('Unauthorized');
+  expect(c.connected).toBe(true);
 });

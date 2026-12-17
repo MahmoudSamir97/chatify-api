@@ -29,6 +29,9 @@ const userSchema = new Schema(
       minlength: 8,
       select: false,
     },
+    resetDigest: { type: String, select: false },
+    resetExpiresAt: { type: Date, select: false },
+    sessionVersion: { type: Number, select: false, default: 0 },
     profileImage: {
       secure_url: {
         type: String,

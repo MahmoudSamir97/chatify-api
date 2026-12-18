@@ -65,6 +65,7 @@ it('delivers new messages in real time to the other members only', async () => {
     .send({ userId: bob.user._id })
     .expect(201);
 
+  const sent = nextEvent(aliceSocket, 'message sent');
   const received = nextEvent(bobSocket, 'message received');
 
   await alice.agent
@@ -77,6 +78,19 @@ it('delivers new messages in real time to the other members only', async () => {
   expect(message.content).toBe('Realtime!');
   expect(message.sender._id).toBe(String(alice.user._id));
   expect(aliceSpy).not.toHaveBeenCalled();
+  expect((await sent)._id).toBe(message._id);
+  const bobTab = await openSocket(bob.cookie);
+  const events = Promise.all(
+    [aliceSocket, bobSocket, bobTab].map((socket) =>
+      nextEvent(socket, 'message receipts'),
+    ),
+  );
+  const { body: receipt } = await bob.agent
+    .post('/api/message/' + message.chat._id + '/receipts')
+    .send({ messageIds: [message._id], status: 'read' })
+    .expect(200);
+  expect(receipt.updates[0].userId).toBe(bob.user.id);
+  expect(await events).toEqual([receipt, receipt, receipt]);
 });
 
 it('relays typing only to members who joined the chat', async () => {

@@ -36,8 +36,10 @@ Examples use a local API with sample accounts. Keep real cookies, password reset
 | **Messages** | | | | |
 | 21 | `GET` | `/api/message/:chatId` | 👥 | Get chat history |
 | 22 | `POST` | `/api/message` | 👥 | Send a message (real-time delivery) |
+| 23 | `GET` | `/api/message/pending` | 🔒 | Fetch undelivered content |
+| 24 | `POST` | `/api/message/:chatId/receipts` | 👥 | Confirm delivery or reading |
 | **System** | | | | |
-| 23 | `GET` | `/api/health` | 🔓 | Health check |
+| 25 | `GET` | `/api/health` | 🔓 | Health check |
 
 ---
 
@@ -521,6 +523,8 @@ Returns every user except the caller.
 
 `GET /api/chat` · 🔒 Logged in
 
+Each chat includes the caller’s `unreadCount`. MongoDB counts unread recipient entries across all devices. Messages from before tracking began and messages sent before joining have no receipt for the new reader.
+
 All chats the caller belongs to, **most recently active first**, with `users`, `groupAdmin` and `latestMessage` (+ its `sender`) populated.
 
 **Response `200`**
@@ -702,6 +706,8 @@ Deletes the group, **all its messages**, and its image.
 
 `GET /api/message/:chatId` · 👥 Chat member
 
+New messages carry `receipts`, an array of `{ userId, deliveredAt?, readAt? }` with ISO timestamps. Authors see the original audience. Other members see only their own entry. Previews omit receipts. Legacy messages have no receipt field.
+
 All messages of the chat, **oldest first**, with `sender` and `chat` populated.
 
 ```bash
@@ -721,6 +727,8 @@ curl http://localhost:5000/api/message/6650f2d3a1b2c3d4e5f60790 -b cookies.txt
 #### 22. Send a message
 
 `POST /api/message` · 👥 Chat member
+
+An optional UUID `clientId` is unique within the sender and chat. Retrying the same text with that ID returns the original message with HTTP 200 without repeating events. Different text returns 409.
 
 Saves the message, updates the chat's `latestMessage`, and **pushes it in real time** (`message received` socket event) to every other member of the chat.
 
@@ -750,9 +758,19 @@ curl -X POST http://localhost:5000/api/message -b cookies.txt \
 
 ---
 
+#### 23. Catch up on delivery
+
+`GET /api/message/pending` returns up to 100 undelivered messages for the authenticated user in current chats as `{ messages: [{ _id, chat, sender, content, createdAt }] }`. Chat and sender are IDs. Fetching alone leaves the records pending. Acknowledge the received IDs per chat, then request the next batch.
+
+#### 24. Acknowledge messages
+
+`POST /api/message/:chatId/receipts` takes `{ "messageIds": ["6650f2d3a1b2c3d4e5f60790"], "status": "read" }`. Supply 1–100 message IDs and either `delivered` or `read`. Reading also confirms delivery. The server keeps the earliest timestamps, infers the reader from the cookie and ignores IDs outside this chat or recipient list. The response matches the socket event below. Invalid batches return 400 and nonmembers receive 403.
+
+---
+
 ### 🩺 Health Endpoint
 
-#### 23. Health check
+#### 25. Health check
 
 `GET /api/health` · 🔓 Public · not rate-limited
 
@@ -795,6 +813,8 @@ socket.emit('stop typing', chatId);
 | client → server | `typing` | `chatId` | Notify the chat that I'm typing |
 | client → server | `stop typing` | `chatId` | Notify the chat that I stopped typing |
 | server → client | `getOnlineUsers` | `string[]` | Online user ids, broadcast on every connect/disconnect (multi-tab aware) |
+| server → client | `message sent` | `<Message>` | Stored message on the author's devices |
+| server → client | `message receipts` | `{ chatId, updates: [{ messageId, userId, deliveredAt, readAt? }] }` | Only the reader and each affected sender receive their respective updates |
 | server → client | `message received` | `<Message>` | New message in one of my chats (sent by the API after `POST /api/message`) |
 | server → client | `typing` | `chatId` | Someone is typing in that chat |
 | server → client | `stop typing` | `chatId` | They stopped typing |
@@ -906,7 +926,7 @@ erDiagram
 | --- | --- |
 | `users` | `username` & `email` unique; `password` has `select: false`; timestamps |
 | `chats` | Private and group chats in one collection (`isGroupChat`); timestamps (`updatedAt` sorts the chat list) |
-| `messages` | Compound index `{ chat: 1, createdAt: 1 }` for ordered history; timestamps |
+| `messages` | Compound index `{ chat: 1, createdAt: 1 }` for ordered history, recipient indexes for unread and pending delivery, and a partial unique index for sender, chat and clientId |
 | `tokens` | Email verification tokens. Password reset credentials are stored separately as a digest and expiry on the user. |
 
 ---

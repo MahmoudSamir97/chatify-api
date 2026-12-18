@@ -9,6 +9,8 @@ Chatify API powers direct messages and group conversations. Express handles acco
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%208-137749)
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-4-222222)
 
+Each new message records its recipients at send time. A device acknowledges delivery after receiving the content. Reading records a separate time and clears that message from the reader’s count across devices. Only the sender sees the full list of receipts. [Receipt tests](tests/receipts.test.js) cover offline recovery, membership changes, access controls and concurrent retries.
+
 ## How a message reaches the other person
 
 ```mermaid
@@ -38,9 +40,9 @@ The [message controller](controllers/messageController.js) gets the sender ID fr
 | Accounts | Register, verify an email address, sign in, reset a password and sign out | [Authentication routes](routes/auth.routes.js) |
 | Profiles | Search users, edit a profile and upload a picture processed with Sharp and Cloudinary | [User routes](routes/user.routes.js) |
 | Groups | Members can rename a group and change its image. Admins can add or remove others and delete the group. | [Membership checks](middlewares/chatAccess.js) |
-| Messaging | Read ordered history, post a message and receive live events | [HTTP routes](routes/message.routes.js) and [socket events](docs/REFERENCE.md#socketio-events) |
+| Messaging | Send once, track delivery and reads per recipient, and sync unread counts | [HTTP routes](routes/message.routes.js) and [socket events](docs/REFERENCE.md#socketio-events) |
 
-Browse all [23 REST endpoints](docs/REFERENCE.md#routes), [request and response examples](docs/REFERENCE.md#http-reference), the [data model](docs/REFERENCE.md#data-model) and [security controls](docs/REFERENCE.md#security-controls).
+Browse all [25 REST endpoints](docs/REFERENCE.md#routes), [request and response examples](docs/REFERENCE.md#http-reference), the [data model](docs/REFERENCE.md#data-model) and [security controls](docs/REFERENCE.md#security-controls).
 
 ## Getting started
 
@@ -90,7 +92,7 @@ npm test
 npm run lint
 ```
 
-The five [Jest suites](tests) contain 47 tests. HTTP and Socket.IO tests use a disposable MongoDB instance. The first run may download the database binary. Leave `TEST_DATABASE_URL` unset for this setup. Provider tests replace external mail and image services.
+The six [Jest suites](tests) contain 53 tests. HTTP and Socket.IO tests use a disposable MongoDB instance. The first run may download the database binary. Leave `TEST_DATABASE_URL` unset for this setup. Provider tests replace external mail and image services.
 
 - [Accounts](tests/auth.test.js) cover validation, verification, cookie sessions, password recovery, search and profile updates.
 - [Chats](tests/chat.test.js) cover membership, admin permissions, group changes, message order and access denial.

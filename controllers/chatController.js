@@ -28,7 +28,7 @@ exports.createPrivateChat = catchAsync(async (req, res, next) => {
 
 exports.fetchChats = catchAsync(async (req, res, next) => {
   const userChats = await populateChat(Chat.find({ users: req.user._id }))
-    .populate('latestMessage')
+    .populate('latestMessage', '-receipts')
     .sort({ updatedAt: -1 });
 
   const populatedChats = await User.populate(userChats, {
@@ -36,7 +36,22 @@ exports.fetchChats = catchAsync(async (req, res, next) => {
     select: 'username profileImage email',
   });
 
-  res.status(200).json({ populatedChats });
+  const counts = await Message.aggregate([
+    {
+      $match: {
+        chat: { $in: userChats.map((chat) => chat._id) },
+        receipts: { $elemMatch: { userId: req.user._id, readAt: null } },
+      },
+    },
+    { $group: { _id: '$chat', count: { $sum: 1 } } },
+  ]);
+  const unread = new Map(counts.map(({ _id, count }) => [String(_id), count]));
+  res.status(200).json({
+    populatedChats: populatedChats.map((chat) => ({
+      ...chat.toObject(),
+      unreadCount: unread.get(chat.id) ?? 0,
+    })),
+  });
 });
 
 exports.createGroupChat = catchAsync(async (req, res) => {

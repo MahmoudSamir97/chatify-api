@@ -18,7 +18,7 @@ const findPrivateChat = catchAsync(async (req, res, next) => {
     users: { $all: [req.user._id, userId] },
   })
     .populate('users')
-    .populate('latestMessage');
+    .populate('latestMessage', '-receipts');
 
   newChatWithPopulated = await User.populate(newChatWithPopulated, {
     path: 'latestMessage.sender',
